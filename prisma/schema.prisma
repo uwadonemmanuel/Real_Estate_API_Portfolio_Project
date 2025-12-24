@@ -1,0 +1,118 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  USER
+  AGENT
+  ADMIN
+}
+
+enum PropertyType {
+  APARTMENT
+  HOUSE
+  VILLA
+  OFFICE
+  LAND
+  COMMERCIAL
+}
+
+enum PropertyStatus {
+  AVAILABLE
+  SOLD
+  RENTED
+  PENDING
+}
+
+model User {
+  id        String   @id @default(uuid())
+  email     String   @unique
+  name      String
+  password  String
+  role      UserRole @default(USER)
+  phone     String?
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  properties Property[]
+  bookings   Booking[]
+  favorites  Favorite[]
+
+  @@index([email])
+  @@index([role])
+  @@map("users")
+}
+
+model Property {
+  id          String         @id @default(uuid())
+  title       String
+  description String         @db.Text
+  type        PropertyType
+  status      PropertyStatus @default(AVAILABLE)
+  price       Float
+  location    String
+  city        String
+  state       String
+  country     String         @default("Nigeria")
+  bedrooms    Int?
+  bathrooms   Int?
+  area        Float? // in square meters
+  images      String[] // Array of image URLs
+  features    String[] // Array of features
+  agentId     String
+  agent       User           @relation(fields: [agentId], references: [id], onDelete: Cascade)
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+
+  bookings    Booking[]
+  favorites   Favorite[]
+
+  @@index([type])
+  @@index([status])
+  @@index([city])
+  @@index([price])
+  @@index([agentId])
+  @@index([createdAt])
+  @@map("properties")
+}
+
+model Booking {
+  id         String   @id @default(uuid())
+  propertyId String
+  property   Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  status     String   @default("PENDING") // PENDING, CONFIRMED, CANCELLED
+  visitDate  DateTime?
+  notes      String?  @db.Text
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([propertyId])
+  @@index([userId])
+  @@index([status])
+  @@map("bookings")
+}
+
+model Favorite {
+  id         String   @id @default(uuid())
+  propertyId String
+  property   Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt  DateTime @default(now())
+
+  @@unique([propertyId, userId])
+  @@index([userId])
+  @@map("favorites")
+}
+
